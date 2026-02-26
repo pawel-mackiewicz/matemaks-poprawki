@@ -387,21 +387,42 @@ function pobierz_dane_usera() {
                         2 == (n = pobierz_atrybut((s = s.next(".zadanie")).attr("blok_zad"))) && s.find(".zad_nr").addClass("poziom_" + t[i].poziom)
                 }
             }
+            
             sortuj_zadania_po_poziomie();
-            // Przenumeruj zadania w nowej kolejności (bez ponownego podspisy_js)
-            var nrZad = 0;
-            $(".zadanie").each(function() {
-                var blok = pobierz_atrybut($(this).attr("blok_zad"));
-                if (2 != blok) nrZad++;
-                var zad_nr = $(this).find(".zad_nr").first();
-                if (zad_nr.length) {
-                    zad_nr.contents().filter(function() {
-                        return this.nodeType === 3;
-                    }).first().each(function() {
-                        this.textContent = this.textContent.replace(/\d+/, nrZad);
-                    });
-                }
-            });
+
+            // POPRAWIONA LOGIKA LICZNIKÓW (zgodna ze skrypty_c_old.js)
+            var nrZad = 0;    // Licznik dla Zadanie (typ 1) i Zagadka (typ 3)
+            var nrLekcja = 0; // Licznik dla Lekcja (typ 2)
+            var s_tabela = $("#container").attr("s_tabela");
+
+            // Numerujemy tylko jeśli nie jesteśmy w trybie wyświetlania ID bazy danych
+            if (s_tabela != "a_zadanie") {
+                $(".zadanie").each(function() {
+                    var blok = pobierz_atrybut($(this).attr("blok_zad"));
+                    var typ = pobierz_atrybut($(this).attr("typ"), 1); // Domyślnie Zadanie (1)
+
+                    if (2 != blok) {
+                        var aktualnyNumer = 0;
+                        if (typ == 1 || typ == 3) {
+                            nrZad++;
+                            aktualnyNumer = nrZad;
+                        } else if (typ == 2) {
+                            nrLekcja++;
+                            aktualnyNumer = nrLekcja;
+                        }
+
+                        var zad_nr = $(this).find(".zad_nr").first();
+                        if (zad_nr.length && aktualnyNumer > 0) {
+                            // Zamień tylko pierwszą znalezioną liczbę w tekście (numer główny)
+                            zad_nr.contents().filter(function() {
+                                return this.nodeType === 3;
+                            }).first().each(function() {
+                                this.textContent = this.textContent.replace(/\d+/, aktualnyNumer);
+                            });
+                        }
+                    }
+                });
+            }
         }
     })
 }
